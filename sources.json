@@ -1,0 +1,17 @@
+{
+  "title": "Income Tax Notifications (India)",
+  "siteUrl": "https://ibrahimshaik5403-ui.github.io/taxgure-itr/",
+  "categories": [
+    {
+      "slug": "income-tax",
+      "name": "Income Tax",
+      "sources": [
+        {
+          "name": "TaxGuru",
+          "url": "https://taxguru.in/tag/income-tax-notifications/feed/",
+          "stripTitlePrefix": true
+        }
+      ]
+    }
+  ]
+}

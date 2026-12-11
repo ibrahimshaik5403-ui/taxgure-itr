@@ -1,0 +1,63 @@
+name: Refresh Feed
+
+on:
+  schedule:
+    - cron: "0 */3 * * *" # every 3 hours (UTC)
+  workflow_dispatch:
+
+permissions:
+  contents: write # commit newly saved notifications to data/
+  pages: write
+  id-token: write
+
+# never run two refreshes at once, they would both commit data/
+concurrency:
+  group: refresh-feed
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Setup repo
+        uses: actions/checkout@v4
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Fetch notifications and create feeds
+        run: deno task run data/notifications.json public
+
+      - name: Save new notifications
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/notifications.json
+          if git diff --cached --quiet; then
+            echo "No new notifications"
+          else
+            git commit -m "Save new notifications"
+            git pull --rebase
+            git push
+          fi
+
+      - name: Upload static files as artifact
+        id: deployment
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public/
+
+  # Deployment job
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
